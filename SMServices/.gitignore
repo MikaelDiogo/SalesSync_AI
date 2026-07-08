@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+tsconfig.tsbuildinfo
+logs/*.log
+transcricoes/**/*.txt
+transcricoes/**/*.docx
+outputs/**/*.xlsx

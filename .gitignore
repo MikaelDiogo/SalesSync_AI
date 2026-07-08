@@ -1,0 +1,13 @@
+SMServices/node_modules/
+SMServices/dist/
+SMServices/.env
+SMServices/tsconfig.tsbuildinfo
+SMServices/logs/*.log
+SMServices/transcricoes/**/*.txt
+SMServices/transcricoes/**/*.docx
+SMServices/outputs/**/*.xlsx
+
+SMServicesFront/node_modules/
+SMServicesFront/dist/
+SMServicesFront/.env
+SMServicesFront/.env.local
