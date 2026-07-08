@@ -52,8 +52,7 @@ export default function AnalysisProgress({ leadId, clientId, transcriptionId, on
         let found: Transcription | undefined;
         if (transcriptionId) {
           const t = await getTranscription(transcriptionId);
-          const done = t.status === 'COMPLETED' || t.status === 'ERROR'
-            || t.analysis?.status === 'COMPLETED' || t.analysis?.status === 'ERROR';
+          const done = t.status === 'COMPLETED' || t.status === 'ERROR';
           if (done) found = t;
         } else {
           const list = await getTranscriptions(clientId);

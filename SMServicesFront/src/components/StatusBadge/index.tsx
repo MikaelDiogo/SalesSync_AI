@@ -3,6 +3,7 @@ import type { AnalysisStatus } from '../../types';
 
 const CONFIG: Record<AnalysisStatus, { color: string; label: string }> = {
   PENDING: { color: 'yellow', label: 'Pendente' },
+  PROCESSING: { color: 'blue', label: 'Processando' },
   COMPLETED: { color: 'green', label: 'Concluído' },
   ERROR: { color: 'red', label: 'Erro' },
 };

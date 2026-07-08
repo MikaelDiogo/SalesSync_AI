@@ -25,4 +25,9 @@ export class CreateTranscriptionDto {
   @IsOptional()
   @IsString()
   sdrName?: string;
+
+  @ApiPropertyOptional({ example: 'reuniao_cirion_48291.docx', description: 'Nome do arquivo original' })
+  @IsOptional()
+  @IsString()
+  originalFilename?: string;
 }

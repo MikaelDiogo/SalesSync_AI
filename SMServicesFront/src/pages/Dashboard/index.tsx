@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
 import {
   Title,
   Text,
-  Button,
   Group,
   SimpleGrid,
   Card,
@@ -20,7 +20,6 @@ import {
   Divider,
 } from '@mantine/core';
 import {
-  IconRobot,
   IconChartBar,
   IconRefresh,
   IconEye,
@@ -166,16 +165,11 @@ export default function Dashboard() {
             Métricas de reuniões agendadas e realizadas
           </Text>
         </div>
-        <Group gap="sm">
-          <Tooltip label="Atualizar">
-            <ActionIcon variant="light" onClick={load} color="navy" size="lg">
-              <IconRefresh size={16} />
-            </ActionIcon>
-          </Tooltip>
-          <Button leftSection={<IconRobot size={16} />} onClick={() => navigate('/bot/novo')} color="navy">
-            Enviar Bot
-          </Button>
-        </Group>
+        <Tooltip label="Atualizar">
+          <ActionIcon variant="light" onClick={load} color="navy" size="lg">
+            <IconRefresh size={16} />
+          </ActionIcon>
+        </Tooltip>
       </Group>
 
       {/* Stat cards */}

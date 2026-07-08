@@ -1,5 +1,7 @@
 export type MeetingType = 'MEETING' | 'SCHEDULING';
-export type AnalysisStatus = 'PENDING' | 'COMPLETED' | 'ERROR';
+export type AnalysisStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'ERROR';
+
+export type NotificationType = 'SLA_BREACH' | 'TRANSCRIPTION_RECEIVED' | 'ANALYSIS_COMPLETED' | 'ANALYSIS_ERROR';
 
 export interface Client {
   id: string;
@@ -11,7 +13,7 @@ export interface Analysis {
   id: string;
   result?: Record<string, unknown>;
   score?: number;
-  status?: AnalysisStatus;
+  errorMessage?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -26,19 +28,23 @@ export interface Transcription {
   status: AnalysisStatus;
   createdAt: string;
   updatedAt: string;
-  transcription?: string;
   content?: string;
-  result?: Record<string, unknown>;
+  transcription?: string;
+  originalFilename?: string;
   score?: number;
+  result?: Record<string, unknown>;
   analysis?: Analysis;
 }
 
-export interface CreateBotPayload {
-  meetingUrl: string;
-  clientId: string;
-  leadId: string;
-  sdrName?: string;
-  type: MeetingType;
+export interface Notification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  isRead: boolean;
+  metadata?: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface UploadTranscriptionPayload {

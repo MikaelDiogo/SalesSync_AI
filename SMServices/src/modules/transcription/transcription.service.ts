@@ -23,6 +23,8 @@ export class TranscriptionService {
       client,
       type: dto.type,
       content: dto.content,
+      ...(dto.sdrName && { sdrName: dto.sdrName }),
+      ...(dto.originalFilename && { originalFilename: dto.originalFilename }),
     });
     return this.transcriptionRepository.save(transcription);
   }
