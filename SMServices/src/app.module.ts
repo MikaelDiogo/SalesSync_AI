@@ -11,6 +11,8 @@ import { ExportModule } from '@modules/export/export.module';
 import { NotificationModule } from '@modules/notification/notification.module';
 import { SharepointModule } from '@modules/sharepoint/sharepoint.module';
 import { SlaMonitorModule } from '@modules/sla-monitor/sla-monitor.module';
+import { GraphModule } from '@modules/graph/graph.module';
+import { BitrixModule } from '@modules/bitrix/bitrix.module';
 
 @Module({
   imports: [
@@ -32,6 +34,8 @@ import { SlaMonitorModule } from '@modules/sla-monitor/sla-monitor.module';
     NotificationModule,
     SharepointModule,
     SlaMonitorModule,
+    GraphModule,
+    BitrixModule,
   ],
 })
 export class AppModule {}

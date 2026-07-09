@@ -55,6 +55,13 @@ export class TranscriptionService {
     return transcription;
   }
 
+  async existsByFilenameAndClient(originalFilename: string, clientId: string): Promise<boolean> {
+    return this.transcriptionRepository.existsBy({
+      originalFilename,
+      client: { id: clientId },
+    });
+  }
+
   async updateStatus(id: string, status: TranscriptionStatus): Promise<void> {
     await this.transcriptionRepository.update(id, { status });
   }

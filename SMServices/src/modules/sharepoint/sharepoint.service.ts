@@ -1,5 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import * as mammoth from 'mammoth';
 import { SharepointWebhookDto } from './dto/sharepoint-webhook.dto';
+import { SharepointUploadDto } from './dto/sharepoint-upload.dto';
 import { TranscriptionService } from '@modules/transcription/transcription.service';
 import { AnalysisService } from '@modules/analysis/analysis.service';
 import { ClientService } from '@modules/client/client.service';
@@ -61,5 +63,20 @@ export class SharepointService {
       });
 
     return { received: true, transcriptionId: transcription.id };
+  }
+
+  async handleUpload(dto: SharepointUploadDto, file: Express.Multer.File) {
+    const content = await this.extractText(file);
+    return this.handleWebhook({ ...dto, filename: file.originalname, content });
+  }
+
+  private async extractText(file: Express.Multer.File): Promise<string> {
+    const ext = file.originalname.split('.').pop()?.toLowerCase();
+    if (ext === 'txt') return file.buffer.toString('utf-8').trim();
+    if (ext === 'docx') {
+      const result = await mammoth.extractRawText({ buffer: file.buffer });
+      return result.value.trim();
+    }
+    throw new BadRequestException(`Formato não suportado: ".${ext}". Use .txt ou .docx.`);
   }
 }

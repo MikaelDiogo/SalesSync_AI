@@ -1,30 +1,24 @@
 import { createTheme, type MantineColorsTuple } from '@mantine/core';
 
+/* Approximations of the oklch values used in Lovable's CSS variables */
 const navy: MantineColorsTuple = [
-  '#EEF2FF',
-  '#D8E2FF',
-  '#B0C4FF',
-  '#87A5FF',
-  '#6589FF',
-  '#4D73F5',
-  '#3758E0',
-  '#2542C4',
-  '#1B2B5F',
-  '#0F1A3A',
+  '#eef0f8', '#d4d9ef', '#a9b2df', '#7d8bcf', '#5e6cbf',
+  '#4757b2', '#3848a5', '#2c3990', '#1e2a7a', '#131c65',
 ];
 
 export const theme = createTheme({
   primaryColor: 'navy',
   colors: { navy },
-  fontFamily: 'Inter, system-ui, sans-serif',
-  headings: { fontFamily: 'Inter, system-ui, sans-serif' },
-  defaultRadius: 'md',
+  fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif",
+  headings: { fontFamily: "'Sora', ui-sans-serif, system-ui, sans-serif" },
+  defaultRadius: 'lg',
+  radius: { lg: '0.75rem', md: '0.5rem', sm: '0.375rem' },
   components: {
     Card: {
-      defaultProps: { shadow: 'sm', withBorder: true },
+      defaultProps: { withBorder: false, shadow: undefined },
     },
-    Button: {
-      defaultProps: { radius: 'md' },
+    Skeleton: {
+      styles: { root: { '&::before': { background: 'var(--muted)' }, '&::after': { background: 'var(--border)' } } },
     },
   },
 });

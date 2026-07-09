@@ -1,194 +1,171 @@
-import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import {
-  Box,
-  Group,
-  Image,
-  Text,
-  HoverCard,
-  UnstyledButton,
-  Stack,
-  Divider,
-  ThemeIcon,
-} from '@mantine/core';
-import {
-  IconLayoutDashboard,
-  IconUsers,
-  IconUpload,
-  IconChevronRight,
-  IconBuildingSkyscraper,
-} from '@tabler/icons-react';
-import NotificationBell from '../NotificationBell';
+import { Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
+import { Image } from '@mantine/core';
 
-const NAVY = '#1B2B5F';
-const NAVY_LIGHT = 'rgba(27,43,95,0.08)';
+const CLIENT_NAMES: Record<string, string> = {
+  cirion: 'Cirion',
+  ascenty: 'Ascenty',
+  truechangebr: 'TrueChangeBr',
+  yellowipe: 'YellowIpe',
+};
 
-const CLIENTS = [
-  { label: 'Cirion',       slug: 'cirion',       color: '#1B2B5F' },
-  { label: 'Ascenty',      slug: 'ascenty',      color: '#2563EB' },
-  { label: 'TrueChangeBr', slug: 'truechangebr', color: '#7C3AED' },
-  { label: 'YellowIpe',    slug: 'yellowipe',    color: '#D97706' },
+const NAV = [
+  { label: 'Dashboard',    path: 'dashboard'    },
+  { label: 'Reuniões',     path: 'reunioes'     },
+  { label: 'Notificações', path: 'notificacoes' },
+  { label: 'Integrações',  path: 'integracoes'  },
 ];
 
-interface NavItemProps {
-  label: string;
-  icon: React.ReactNode;
-  active: boolean;
-  onClick?: () => void;
-}
+const navBase: React.CSSProperties = {
+  padding: '6px 12px',
+  borderRadius: 6,
+  fontSize: 14,
+  fontWeight: 500,
+  color: 'var(--muted-foreground)',
+  textDecoration: 'none',
+  transition: 'color 0.15s, background 0.15s',
+  cursor: 'pointer',
+  border: 'none',
+  background: 'transparent',
+  fontFamily: 'inherit',
+};
 
-function NavItem({ label, icon, active, onClick }: NavItemProps) {
-  return (
-    <UnstyledButton
-      onClick={onClick}
-      style={{
-        display: 'flex',
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        padding: '5px 14px',
-        borderRadius: 8,
-        color: active ? 'white' : 'rgba(255,255,255,0.65)',
-        background: active ? 'rgba(255,255,255,0.15)' : 'transparent',
-        transition: 'background 0.15s, color 0.15s',
-        cursor: 'pointer',
-      }}
-      onMouseEnter={(e) => {
-        if (!active)
-          (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.08)';
-      }}
-      onMouseLeave={(e) => {
-        if (!active)
-          (e.currentTarget as HTMLButtonElement).style.background = 'transparent';
-      }}
-    >
-      {icon}
-      <Text size="xs" fw={active ? 600 : 400}>{label}</Text>
-    </UnstyledButton>
-  );
-}
-
-function HoverPopup({ title, description, children, icon }: {
-  title: string; description?: string; children?: React.ReactNode; icon: React.ReactNode;
-}) {
-  return (
-    <Stack gap={0} p={0}>
-      <Group gap={8} px="sm" pt="sm" pb={children ? 'xs' : 'sm'}>
-        <ThemeIcon size={28} radius="md" color="navy" variant="light">{icon}</ThemeIcon>
-        <div>
-          <Text size="sm" fw={700} c={NAVY}>{title}</Text>
-          {description && <Text size="xs" c="dimmed">{description}</Text>}
-        </div>
-      </Group>
-      {children && (
-        <>
-          <Divider />
-          <Stack gap={0} py={4}>{children}</Stack>
-        </>
-      )}
-    </Stack>
-  );
-}
-
-function ClientPopupItem({ label, color, onClick }: { label: string; color: string; onClick: () => void }) {
-  return (
-    <UnstyledButton
-      onClick={onClick}
-      px="sm"
-      py={6}
-      style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', borderRadius: 6, transition: 'background 0.1s' }}
-      onMouseEnter={(e) => ((e.currentTarget as HTMLButtonElement).style.background = NAVY_LIGHT)}
-      onMouseLeave={(e) => ((e.currentTarget as HTMLButtonElement).style.background = 'transparent')}
-    >
-      <Box style={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
-      <Text size="sm" fw={500} c="#1A2340">{label}</Text>
-      <IconChevronRight size={12} color="#9CA3AF" style={{ marginLeft: 'auto' }} />
-    </UnstyledButton>
-  );
-}
+const navActive: React.CSSProperties = {
+  ...navBase,
+  color: 'var(--secondary)',
+  background: 'var(--accent)',
+};
 
 export default function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
+  const params = useParams<{ slug?: string }>();
+  const slug = params.slug;
+  const company = slug ? (CLIENT_NAMES[slug] ?? slug) : undefined;
 
-  const isActive       = (path: string) => location.pathname === path;
-  const isClientActive = ()             => location.pathname.startsWith('/cliente');
+  const isActive = (path: string) => location.pathname === `/${slug}/${path}`;
 
   return (
-    <Box style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--background)' }}>
 
-      <Box style={{ background: 'white', boxShadow: '0 2px 16px rgba(27,43,95,0.10)', flexShrink: 0, zIndex: 100 }}>
-        {/* Top thin bar */}
-        <Box style={{ height: 22, background: NAVY, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 24 }}>
-          <Text size="xs" style={{ color: 'rgba(255,255,255,0.5)', letterSpacing: '0.03em' }}>
-            © SM Services 2026
-          </Text>
-        </Box>
+      {/* ── HEADER ── sticky, backdrop-blur, border-bottom */}
+      <header
+        style={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 40,
+          borderBottom: '1px solid var(--border)',
+          background: 'oklch(0.985 0.005 90 / 0.85)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1280,
+            margin: '0 auto',
+            padding: '0 24px',
+            height: 64,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 24,
+          }}
+        >
+          {/* Logo */}
+          <button
+            onClick={() => navigate('/')}
+            style={{ display: 'flex', alignItems: 'center', gap: 12, border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, flexShrink: 0 }}
+          >
+            <Image src="/logo.jpg" h={32} w="auto" fit="contain" />
+            <span style={{ display: 'none', fontSize: 14, fontWeight: 600, letterSpacing: '0.04em', color: 'var(--primary)', fontFamily: 'inherit' }}
+              className="sm-show">
+              Sales Sync <span style={{ color: 'var(--secondary)' }}>AI</span>
+            </span>
+            <span style={{ fontSize: 14, fontWeight: 600, letterSpacing: '0.04em', color: 'var(--primary)' }}>
+              Sales Sync <span style={{ color: 'var(--secondary)' }}>AI</span>
+            </span>
+          </button>
 
-        {/* Logo strip */}
-        <Box px="xl" py={6} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Box style={{ display: 'inline-flex', alignItems: 'center', border: `1px solid rgba(27,43,95,0.12)`, borderRadius: 8, padding: '3px 10px' }}>
-            <Image src="/logo.jpg" h={24} w="auto" fit="contain" />
-          </Box>
-          <Text size="sm" fw={700} c={NAVY} style={{ letterSpacing: '0.04em' }}>Sales Sync AI</Text>
-        </Box>
+          {/* Nav */}
+          {slug ? (
+            <nav style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 1 }}>
+              {NAV.map((link) => (
+                <button
+                  key={link.path}
+                  onClick={() => navigate(`/${slug}/${link.path}`)}
+                  style={isActive(link.path) ? navActive : navBase}
+                  onMouseEnter={(e) => {
+                    if (!isActive(link.path)) {
+                      (e.currentTarget as HTMLElement).style.color = 'var(--foreground)';
+                      (e.currentTarget as HTMLElement).style.background = 'var(--muted)';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isActive(link.path)) {
+                      (e.currentTarget as HTMLElement).style.color = 'var(--muted-foreground)';
+                      (e.currentTarget as HTMLElement).style.background = 'transparent';
+                    }
+                  }}
+                >
+                  {link.label}
+                </button>
+              ))}
+            </nav>
+          ) : (
+            <nav style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 1 }}>
+              <button
+                onClick={() => navigate('/')}
+                style={location.pathname === '/' ? navActive : navBase}
+              >
+                Empresas
+              </button>
+            </nav>
+          )}
 
-        <Box style={{ height: 3, background: NAVY }} />
+          {/* Right */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+            {company && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                borderRadius: 9999,
+                border: '1px solid var(--border)',
+                background: 'var(--card)',
+                padding: '5px 12px',
+                fontSize: 12,
+                fontWeight: 500,
+                color: 'var(--foreground)',
+              }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--secondary)', flexShrink: 0 }} />
+                {company}
+              </div>
+            )}
+            <button
+              onClick={() => navigate('/')}
+              style={{
+                borderRadius: 6,
+                border: '1px solid var(--border)',
+                background: 'var(--card)',
+                padding: '5px 12px',
+                fontSize: 12,
+                fontWeight: 500,
+                color: 'var(--muted-foreground)',
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                transition: 'color 0.15s',
+              }}
+              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--foreground)'; }}
+              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--muted-foreground)'; }}
+            >
+              Trocar
+            </button>
+          </div>
+        </div>
+      </header>
 
-        {/* Nav bar */}
-        <Box style={{ background: NAVY, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 16px' }}>
-          <Group gap={8}>
-            {/* Dashboard */}
-            <HoverCard width={220} shadow="xl" withArrow position="bottom" openDelay={50} closeDelay={120} radius="md">
-              <HoverCard.Target>
-                <span>
-                  <NavItem label="Dashboard" icon={<IconLayoutDashboard size={16} />} active={isActive('/')} onClick={() => navigate('/')} />
-                </span>
-              </HoverCard.Target>
-              <HoverCard.Dropdown p={0}>
-                <HoverPopup title="Dashboard" description="Visão geral e últimas análises" icon={<IconLayoutDashboard size={15} />} />
-              </HoverCard.Dropdown>
-            </HoverCard>
-
-            {/* Clientes */}
-            <HoverCard width={200} shadow="xl" withArrow position="bottom" openDelay={50} closeDelay={200} radius="md">
-              <HoverCard.Target>
-                <span>
-                  <NavItem label="Clientes" icon={<IconUsers size={16} />} active={isClientActive()} />
-                </span>
-              </HoverCard.Target>
-              <HoverCard.Dropdown p={0}>
-                <HoverPopup title="Clientes" description="Selecione um cliente" icon={<IconBuildingSkyscraper size={15} />}>
-                  {CLIENTS.map((c) => (
-                    <ClientPopupItem key={c.slug} label={c.label} color={c.color} onClick={() => navigate(`/cliente/${c.slug}`)} />
-                  ))}
-                </HoverPopup>
-              </HoverCard.Dropdown>
-            </HoverCard>
-
-            {/* Upload Manual */}
-            <HoverCard width={230} shadow="xl" withArrow position="bottom" openDelay={50} closeDelay={120} radius="md">
-              <HoverCard.Target>
-                <span>
-                  <NavItem label="Upload Manual" icon={<IconUpload size={16} />} active={isActive('/upload')} onClick={() => navigate('/upload')} />
-                </span>
-              </HoverCard.Target>
-              <HoverCard.Dropdown p={0}>
-                <HoverPopup title="Upload Manual" description="Fallback — envie uma transcrição em .txt ou .docx" icon={<IconUpload size={15} />} />
-              </HoverCard.Dropdown>
-            </HoverCard>
-          </Group>
-
-          {/* Sino de notificações */}
-          <NotificationBell />
-        </Box>
-      </Box>
-
-      {/* Main content */}
-      <Box style={{ flex: 1, overflowY: 'auto', background: '#fff' }}>
-        <Box p="xl" maw={1200} mx="auto">
-          <Outlet />
-        </Box>
-      </Box>
-    </Box>
+      {/* ── CONTENT ── */}
+      <Outlet />
+    </div>
   );
 }

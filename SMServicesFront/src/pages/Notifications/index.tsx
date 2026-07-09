@@ -1,188 +1,211 @@
-import { useEffect, useState } from 'react';
-import {
-  Title,
-  Text,
-  Stack,
-  Card,
-  Group,
-  Box,
-  Badge,
-  Button,
-  ActionIcon,
-  Tooltip,
-  Skeleton,
-  Divider,
-} from '@mantine/core';
-import {
-  IconBell,
-  IconAlertTriangle,
-  IconCircleCheck,
-  IconFileUpload,
-  IconX,
-  IconCheck,
-  IconChecks,
-  IconRefresh,
-} from '@tabler/icons-react';
-import type { Notification, NotificationType } from '../../types';
-import { getNotifications, markAllNotificationsRead, markNotificationRead } from '../../api';
+import { useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { notifications as toast } from '@mantine/notifications';
 
-const NAVY = '#1B2B5F';
-
-const TYPE_CONFIG: Record<NotificationType, { icon: React.ReactNode; color: string; bg: string; label: string }> = {
-  SLA_BREACH: { icon: <IconAlertTriangle size={16} />, color: '#DC2626', bg: '#FEF2F2', label: 'SLA Estourado' },
-  TRANSCRIPTION_RECEIVED: { icon: <IconFileUpload size={16} />, color: '#2563EB', bg: '#EFF6FF', label: 'Transcrição Recebida' },
-  ANALYSIS_COMPLETED: { icon: <IconCircleCheck size={16} />, color: '#059669', bg: '#F0FDF4', label: 'Análise Concluída' },
-  ANALYSIS_ERROR: { icon: <IconX size={16} />, color: '#DC2626', bg: '#FEF2F2', label: 'Erro na Análise' },
+const CLIENT_NAMES: Record<string, string> = {
+  cirion: 'Cirion',
+  ascenty: 'Ascenty',
+  truechangebr: 'TrueChangeBr',
+  yellowipe: 'YellowIpe',
 };
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleString('pt-BR', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  });
+type AlertType = 'missed' | 'missing_transcript';
+
+interface Alert {
+  id: string;
+  type: AlertType;
+  sdr: string;
+  client: string;
+  date: string;
+  resolved: boolean;
+}
+
+const MOCK_ALERTS: Alert[] = [
+  { id: '1', type: 'missed',             sdr: 'Rafael Souza',  client: 'Vertex Log',   date: '05/07/2026', resolved: false },
+  { id: '2', type: 'missing_transcript', sdr: 'Pedro Vieira',  client: 'PrismaTech',   date: '01/07/2026', resolved: false },
+  { id: '3', type: 'missed',             sdr: 'Rafael Souza',  client: 'Grupo Aster',  date: '30/06/2026', resolved: false },
+  { id: '4', type: 'missing_transcript', sdr: 'Larissa Nunes', client: 'Vertex Log',   date: '27/06/2026', resolved: false },
+  { id: '5', type: 'missed',             sdr: 'Rafael Souza',  client: 'TechNova',     date: '25/06/2026', resolved: false },
+];
+
+const TITLE: Record<AlertType, string> = {
+  missed:             'Reunião não realizada',
+  missing_transcript: 'Transcrição faltando no SharePoint',
+};
+
+function alertMessage(a: Alert) {
+  if (a.type === 'missed') {
+    return (
+      <>
+        Reunião de <strong style={{ color: 'var(--foreground)' }}>{a.sdr}</strong> com{' '}
+        <strong style={{ color: 'var(--foreground)' }}>{a.client}</strong> estava agendada no Bitrix24 e não foi realizada.
+      </>
+    );
+  }
+  return (
+    <>
+      Reunião de <strong style={{ color: 'var(--foreground)' }}>{a.sdr}</strong> com{' '}
+      <strong style={{ color: 'var(--foreground)' }}>{a.client}</strong> aconteceu, mas não recebemos o .docx no SharePoint para análise pela IA.
+    </>
+  );
 }
 
 export default function Notifications() {
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { slug = '' } = useParams<{ slug: string }>();
+  const [alerts, setAlerts] = useState<Alert[]>(MOCK_ALERTS);
 
-  const load = () => {
-    setLoading(true);
-    getNotifications()
-      .then(setNotifications)
-      .catch(() => {})
-      .finally(() => setLoading(false));
+  const clientName = CLIENT_NAMES[slug] ?? slug;
+  const active = alerts.filter((a) => !a.resolved);
+
+  const resolve = (id: string) => {
+    setAlerts((prev) => prev.map((a) => a.id === id ? { ...a, resolved: true } : a));
+    toast.show({ color: 'green', message: 'Alerta marcado como resolvido.' });
   };
 
-  useEffect(() => { load(); }, []);
-
-  const unread = notifications.filter((n) => !n.isRead).length;
-
-  const handleMarkOne = async (id: string) => {
-    await markNotificationRead(id);
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+  const notifySDR = (a: Alert) => {
+    toast.show({ color: 'blue', title: 'SDR notificado', message: `E-mail enviado para ${a.sdr} sobre a reunião com ${a.client}.` });
   };
 
-  const handleMarkAll = async () => {
-    await markAllNotificationsRead();
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+  const notifyTeams = (a: Alert) => {
+    toast.show({ color: 'indigo', title: 'Teams notificado', message: `Mensagem enviada no canal do Teams sobre ${a.client}.` });
   };
 
   return (
-    <Stack gap="lg">
-      <Group justify="space-between" align="flex-start">
-        <div>
-          <Title order={2} c="#0F1A3A">Notificações</Title>
-          <Text c="dimmed" size="sm" mt={2}>
-            Alertas de SLA, transcrições recebidas e resultados de análise
-          </Text>
-        </div>
-        <Group gap="sm">
-          <Tooltip label="Atualizar">
-            <ActionIcon variant="light" color="navy" size="lg" onClick={load}>
-              <IconRefresh size={16} />
-            </ActionIcon>
-          </Tooltip>
-          {unread > 0 && (
-            <Button leftSection={<IconChecks size={16} />} variant="light" color="navy" onClick={handleMarkAll}>
-              Marcar todas como lidas
-            </Button>
-          )}
-        </Group>
-      </Group>
+    <main style={{ maxWidth: 896, margin: '0 auto', padding: '40px 24px' }}>
 
-      {unread > 0 && (
-        <Card radius="lg" p="sm" style={{ background: '#EFF6FF', border: '1px solid #BFDBFE' }}>
-          <Group gap="sm">
-            <IconBell size={16} color="#2563EB" />
-            <Text size="sm" fw={600} c="#1D4ED8">
-              {unread} {unread === 1 ? 'notificação não lida' : 'notificações não lidas'}
-            </Text>
-          </Group>
-        </Card>
-      )}
+      <p style={{ fontSize: 11, fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--secondary)', marginBottom: 4 }}>
+        {clientName}
+      </p>
+      <h1 style={{ fontSize: 28, fontWeight: 700, color: 'var(--primary)', marginBottom: 4 }}>
+        Painel de notificações
+      </h1>
+      <p style={{ fontSize: 13, color: 'var(--muted-foreground)', marginBottom: 32 }}>
+        {active.length > 0
+          ? `${active.length} alertas ativos — reuniões agendadas no Bitrix24 sem transcrição correspondente.`
+          : 'Tudo em ordem. Nenhuma pendência detectada.'}
+      </p>
 
-      <Card radius="lg" p={0} style={{ overflow: 'hidden' }}>
-        {loading ? (
-          <Stack gap={0}>
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Box key={i} p="md" style={{ borderBottom: '1px solid #F1F5F9' }}>
-                <Skeleton height={48} />
-              </Box>
-            ))}
-          </Stack>
-        ) : notifications.length === 0 ? (
-          <Box p="xl" ta="center">
-            <IconBell size={36} color="#CBD5E1" />
-            <Text c="dimmed" size="sm" mt="sm">Nenhuma notificação ainda</Text>
-          </Box>
-        ) : (
-          <Stack gap={0}>
-            {notifications.map((n, i) => {
-              const cfg = TYPE_CONFIG[n.type];
-              return (
-                <Box key={n.id}>
-                  <Box
-                    p="md"
-                    style={{ background: n.isRead ? 'white' : cfg.bg }}
-                  >
-                    <Group align="flex-start" justify="space-between" wrap="nowrap">
-                      <Group align="flex-start" gap={10} wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
-                        <Box
-                          style={{
-                            width: 32,
-                            height: 32,
-                            borderRadius: 8,
-                            background: cfg.color + '18',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: cfg.color,
-                            flexShrink: 0,
-                          }}
-                        >
-                          {cfg.icon}
-                        </Box>
-                        <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
-                          <Group gap={8} wrap="nowrap">
-                            <Text size="sm" fw={n.isRead ? 500 : 700} c={NAVY}>
-                              {n.title}
-                            </Text>
-                            <Badge size="xs" color={cfg.color === '#059669' ? 'green' : cfg.color === '#2563EB' ? 'blue' : 'red'} variant="light">
-                              {cfg.label}
-                            </Badge>
-                            {!n.isRead && (
-                              <Box
-                                style={{ width: 7, height: 7, borderRadius: '50%', background: '#2563EB', flexShrink: 0 }}
-                              />
-                            )}
-                          </Group>
-                          <Text size="sm" c="dimmed">{n.message}</Text>
-                          <Text size="xs" c="dimmed" mt={2}>{formatDate(n.createdAt)}</Text>
-                        </Stack>
-                      </Group>
-                      {!n.isRead && (
-                        <Tooltip label="Marcar como lida">
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            size="sm"
-                            onClick={() => handleMarkOne(n.id)}
-                            style={{ flexShrink: 0 }}
-                          >
-                            <IconCheck size={14} />
-                          </ActionIcon>
-                        </Tooltip>
-                      )}
-                    </Group>
-                  </Box>
-                  {i < notifications.length - 1 && <Divider />}
-                </Box>
-              );
-            })}
-          </Stack>
+      <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {alerts.length === 0 && (
+          <li className="card-elevated" style={{ padding: 24, fontSize: 13, color: 'var(--muted-foreground)' }}>
+            Tudo em ordem. Nenhuma pendência detectada.
+          </li>
         )}
-      </Card>
-    </Stack>
+
+        {alerts.map((a) => {
+          const missed = a.type === 'missed';
+          const borderColor = missed ? 'var(--destructive)' : 'var(--secondary)';
+          const iconBg     = missed ? 'oklch(0.55 0.22 27 / 0.15)' : 'var(--accent)';
+          const iconColor  = missed ? 'var(--destructive)' : 'var(--secondary)';
+
+          return (
+            <li
+              key={a.id}
+              className="card-elevated"
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 16,
+                padding: 20,
+                borderLeft: `4px solid ${borderColor}`,
+                borderRadius: '0 0.75rem 0.75rem 0',
+                opacity: a.resolved ? 0.5 : 1,
+                transition: 'opacity 0.2s',
+              }}
+            >
+              {/* Icon */}
+              <div style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                width: 40, height: 40, borderRadius: '50%',
+                background: iconBg, color: iconColor,
+                fontSize: 18, fontWeight: 700, flexShrink: 0,
+              }}>
+                !
+              </div>
+
+              {/* Content */}
+              <div style={{ flex: 1 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                  <h3 style={{ fontSize: 13, fontWeight: 600, color: 'var(--primary)' }}>
+                    {TITLE[a.type]}
+                  </h3>
+                  <span style={{
+                    borderRadius: 9999, background: 'var(--muted)',
+                    padding: '2px 8px', fontSize: 10, fontWeight: 500,
+                    textTransform: 'uppercase', letterSpacing: '0.05em',
+                    color: 'var(--muted-foreground)',
+                  }}>
+                    {a.date}
+                  </span>
+                  {a.resolved && (
+                    <span style={{
+                      borderRadius: 9999, background: 'oklch(0.62 0.14 155 / 0.15)',
+                      padding: '2px 8px', fontSize: 10, fontWeight: 500,
+                      color: 'var(--success)',
+                    }}>
+                      resolvido
+                    </span>
+                  )}
+                </div>
+
+                <p style={{ fontSize: 13, color: 'var(--muted-foreground)', lineHeight: 1.65, marginBottom: 12 }}>
+                  {alertMessage(a)}
+                </p>
+
+                {!a.resolved && (
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {/* Notificar SDR */}
+                    <button
+                      onClick={() => notifySDR(a)}
+                      style={{
+                        borderRadius: 6, border: '1px solid var(--border)',
+                        background: 'var(--card)', padding: '5px 12px',
+                        fontSize: 12, fontWeight: 500, color: 'var(--foreground)',
+                        cursor: 'pointer', fontFamily: 'inherit', transition: 'background 0.15s',
+                      }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--muted)'; }}
+                      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--card)'; }}
+                    >
+                      Notificar SDR
+                    </button>
+
+                    {/* Notificar no Teams */}
+                    <button
+                      onClick={() => notifyTeams(a)}
+                      style={{
+                        borderRadius: 6, border: '1px solid #6264A7',
+                        background: '#6264A714', padding: '5px 12px',
+                        fontSize: 12, fontWeight: 500, color: '#6264A7',
+                        cursor: 'pointer', fontFamily: 'inherit', transition: 'background 0.15s',
+                      }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = '#6264A722'; }}
+                      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = '#6264A714'; }}
+                    >
+                      Notificar no Teams
+                    </button>
+
+                    {/* Marcar resolvido */}
+                    <button
+                      onClick={() => resolve(a.id)}
+                      style={{
+                        borderRadius: 6, border: 'none',
+                        background: 'var(--secondary)', padding: '5px 12px',
+                        fontSize: 12, fontWeight: 500, color: 'var(--secondary-foreground)',
+                        cursor: 'pointer', fontFamily: 'inherit', transition: 'opacity 0.15s',
+                      }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.opacity = '0.85'; }}
+                      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.opacity = '1'; }}
+                    >
+                      Marcar resolvido
+                    </button>
+                  </div>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+    </main>
   );
 }
